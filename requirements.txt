@@ -1,0 +1,6 @@
+ultralytics>=8.2.0        # YOLOv8 (tirabzan tespiti + YOLOv8-Pose iskelet tespiti)
+mediapipe>=0.10.14        # ROI icinde ince ayar el tespiti (opsiyonel dogrulama katmani)
+opencv-python>=4.9.0
+numpy>=1.26.0
+PyYAML>=6.0.1
+lap>=0.4.0                 # ByteTrack icin gerekli (ultralytics track())

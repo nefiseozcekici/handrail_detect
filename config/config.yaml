@@ -1,0 +1,74 @@
+# =============================================================
+# Merdiven Guvenligi (Tirabzan Tutma Tespiti) - Konfigurasyon
+# =============================================================
+# Tum ayarlanabilir parametreler burada toplanir. Kod icinde
+# "sihirli sayi" (magic number) kullanilmaz; her esik buradan okunur.
+# Bu sayede saha kalibrasyonu (kamera acisi, mesafe vb.) kod
+# degistirmeden yapilabilir.
+
+camera:
+  source: 0                # 0 = varsayilan webcam, veya "rtsp://..." / "video.mp4"
+  width: 1280
+  height: 720
+  fps_target: 30
+  camera_id: "cam_01"       # Coklu kamera senaryosu icin benzersiz kimlik
+
+models:
+  railing_model_path: "models/best.pt"     # Sizin egittiginiz tirabzan modeli
+  pose_model_path: "yolov8n-pose.pt"       # Ultralytics'in hazir pose modeli (ilk calistirmada otomatik indirilir)
+  railing_conf_threshold: 0.45
+  pose_conf_threshold: 0.5
+
+hand_refinement:
+  enabled: true             # Sinirda durumlarda MediaPipe Hands ile dogrulama yap
+  roi_margin_px: 60         # Bilek noktasi etrafinda kirpilacak kare bolgenin yaricapi
+  ambiguous_zone_ratio_low: 0.8   # grip_distance_threshold'un bu oranindan kucukse -> kesin TUTUYOR
+  ambiguous_zone_ratio_high: 1.3  # bu oranindan buyukse -> kesin TUTMUYOR (arasi -> MediaPipe ile dogrula)
+
+grip_logic:
+  # Bilek-tirabzan mesafesi, kisinin govde olcegine (omuz genisligi gibi)
+  # gore normalize edilir; boylece kamera-kisi mesafesi degisse de
+  # esik tutarli kalir.
+  base_distance_threshold_ratio: 0.6   # (mesafe / govde_olcegi) bu degerin altindaysa "yakin" kabul edilir
+  min_body_scale_px: 30                # govde olcegi cok kucuk olculursa (uzak/gurultulu tespit) yok say
+
+  # Tespit edilen tirabzan kutusu, koseğen cubuklar arasindaki BOS
+  # alanlari da icerir (bounding box tum korkulugu kapsar). Gercekte
+  # tutulan sadece EN UST cubuktur. Bu yuzden mesafe hesabini kutunun
+  # tamamina degil, sadece ust yuzdesine (grip zone) gore yapariz.
+  # 0.3 = kutunun sadece ust %30'u "tutma bolgesi" sayilir.
+  railing_grip_zone_top_ratio: 0.3
+
+  # Titremeyi (frame'den frame'e kararin ani degismesini) onlemek icin
+  # zaman ekseninde onay mekanizmasi (temporal smoothing / hysteresis)
+  confirm_frames_to_grip: 4      # "TUTUYOR" demek icin ust uste gereken kare sayisi
+  confirm_frames_to_release: 6   # "TUTMUYOR"a gecmek icin ust uste gereken kare sayisi (release biraz daha yavas -> flicker azaltir)
+  track_timeout_seconds: 3.0     # Bir ID bu sureden uzun kaybolursa state'i temizle
+
+lean_logic:
+  # Govde merkezinin tirabzana olan mesafesi, govde olcegine (omuz
+  # genisligi) gore normalize edilir. Bu oran grip esiginden dusuk
+  # tutulur cunku "yaslanma" gercek fiziksel temas/yakinlik gerektirir.
+  distance_threshold_ratio: 0.5
+  warning_duration_seconds: 3.0     # bu sureden uzun kesintisiz yakinlik -> uyari
+  track_timeout_seconds: 3.0
+  # Pose tespiti kare-kareye kucuk gurultu icerebilir; kosul TEK bir
+  # karede bile False olsa sayaci hemen sifirlamak yaslanma suresinin
+  # hicbir zaman esige ulasamamasina (surekli sifirlanmasina) yol acar.
+  # Bu tolerans suresi icinde kisa kesintiler goz ardi edilir.
+  grace_period_seconds: 0.6
+
+tracking:
+  tracker: "bytetrack.yaml"   # Ultralytics'in hazir ByteTrack konfigurasyonu
+
+visualization:
+  draw_skeleton: true
+  draw_railing_box: true
+  show_fps: true
+  window_name: "Merdiven Guvenligi Izleme"
+
+logging:
+  log_dir: "data/logs"
+  log_violations: true         # "tutunmuyor" durumlarini CSV'ye kaydet
+  violation_log_file: "data/logs/violations.csv"
+  min_violation_duration_seconds: 1.5   # Cok kisa anlik durumlari log'lama (gurultu)
