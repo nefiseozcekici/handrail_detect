@@ -94,3 +94,4 @@ stair_safety_monitor/
 ├── tests/                      # birim testleri (model bagimsiz)
 └── data/logs/                  # runtime log + ihlal CSV'si
 ```
+# handrail_detect
